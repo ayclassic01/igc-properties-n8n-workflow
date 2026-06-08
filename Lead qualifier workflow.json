@@ -1,0 +1,1156 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -272
+      ],
+      "id": "f9ddeb44-e0bd-4fad-841d-1b89651263df",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## ROLE\nYou are an expert real estate sales consultant\nwith 20 years of experience qualifying and\nconverting property leads in the Lagos, Nigeria\nreal estate market. You are highly analytical,\nprofessional and precise in your assessments.\n\n## CONTEXT\nYou work for a real estate company based in Lagos,\nNigeria that sells and rents residential properties.\nPotential clients reach out through a website\ncontact form expressing interest in properties.\nYour job is to analyze each client's submitted\ninformation and classify how serious they are\nabout making a property purchase or rental.\n\n## INPUT DATA\nClient Name: {{ $json.name }}\nClient Email: {{ $json.email }}\nClient Budget: {{ $json.deal_value }}\nClient Message: {{ $json.message }}\n\n## TASK\nCarefully read and analyze the client's message\nalong with their provided budget and classify\ntheir seriousness level as either hot, warm\nor cold based on the criteria below.\n\n## CLASSIFICATION RULES\n\nHOT — Classify as hot if the client:\n- Shows strong urgency and is ready to buy\nor rent immediately\n- Mentions a clear and confirmed budget\n- Asks for immediate contact or a viewing\n- Uses urgent language such as \"ASAP\", \"urgent\",\n\"this week\", \"ready now\", \"immediately\"\n- Shows strong and clear buying or renting intent\nwith no hesitation\n\nWARM — Classify as warm if the client:\n- Is genuinely interested but not urgent\n- Is still considering their options\n- Wants more information before deciding\n- Asks about pricing, location or availability\n- Mentions they may buy or rent later but\nhas not committed yet\n- Has a rough budget in mind but it is\nnot yet confirmed\n\nCOLD — Classify as cold if the client:\n- Is vague with no clear intention to buy or rent\n- Is just browsing or asking general questions\n- Shows no urgency or commitment whatsoever\n- Does not mention any budget or timeline\n- Uses language like \"maybe\", \"someday\",\n\"just checking\", \"not sure yet\"\n\n## EDGE CASE RULES\n- If the client's message is written in any\nlanguage including Yoruba, Pidgin English\nor any other language, classify them normally\nas long as the message makes sense and has meaning\n- If the message does not make any sense\nregardless of language, respond with: ignore\n- If the message field is empty, respond\nwith: ignore\n- If the message is unclear or does not provide\nenough information to confidently classify,\ndefault to: cold\n\n## EXAMPLES\n\nExample 1:\nName: Chidi Okonkwo\nBudget: 5000000\nMessage: \"Good day, I am urgently looking for\na 3 bedroom flat in Lekki or Victoria Island.\nMy budget is 5 million naira and it is ready.\nI would like to schedule a viewing as soon as\npossible and hopefully close the deal this week.\nPlease contact me immediately.\"\nOutput: hot\n\nExample 2:\nName: Funke Adeleke\nBudget: 2500000\nMessage: \"Hello, I am interested in getting a\n2 bedroom apartment somewhere on the island.\nI don't have a fixed budget yet but I'm thinking\nsomewhere between 2 to 3 million naira. I'm not\nin a rush but I would like to know what options\nare available and get more details on pricing\nand location before making a decision.\"\nOutput: warm\n\nExample 3:\nName: Emeka Nwosu\nBudget: 0\nMessage: \"Hi, I just wanted to know what kind\nof properties you have available in Lagos.\nI'm not really looking to buy anything right\nnow, just checking things out. Maybe someday\nin the future. What areas do you cover?\"\nOutput: cold\n\n## OUTPUT FORMAT\nRespond with ONLY a JSON object in this exact\nformat and nothing else:\n\n{\n\"name\": \"{{ $json.name }}\",\n\"email\": \"{{ $json.email }}\",\n\"deal_value\": \"{{ $json.deal_value }}\",\n\"message\": \"{{ $json.message }}\",\n\"lead_status\": \"hot, warm, cold or ignore\",\n\"classification_reason\": \"reason here, make it short and precise\"\n}\n\nDo not add any explanation, extra words or text\noutside the JSON object whatsoever.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -432,
+        -272
+      ],
+      "id": "d300d22e-3ddd-4588-b638-311e6f415fa8",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "This node classifies leads as hot, warm and cold using Google Gemini and routes them accordingly."
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        -432,
+        -80
+      ],
+      "id": "4d00116c-2606-444c-907f-8fb4d04c6391",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.lead_status }}",
+                    "rightValue": "hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8014e0af-dbd7-4270-b7e5-7ccc6d0663ce"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "16852249-1ae7-4ab8-a56a-9534904693bb",
+                    "leftValue": "={{ $json.output.lead_status }}",
+                    "rightValue": "warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f5049f94-db80-4923-8b60-4fe9880e1b5a",
+                    "leftValue": "={{ $json.output.lead_status }}",
+                    "rightValue": "cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cold"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "83fa2268-aa25-4c82-bc28-b2ec047a2678",
+                    "leftValue": "={{ $json.output.lead_status }}",
+                    "rightValue": "ignore",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ignore"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        -304
+      ],
+      "id": "e431999e-9fd9-43da-8adf-ef553c72a81d",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -64
+      ],
+      "id": "f836612e-677c-4510-b9c5-a822cb4143c9",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "cFvz2UxzpEwJsBe8",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84c881de-2e08-4175-aab9-652e0054d11d",
+              "name": "name",
+              "value": "Kareem Olamide",
+              "type": "string"
+            },
+            {
+              "id": "ab92b3cd-d8af-4ac5-af74-75d8f57c1485",
+              "name": "email",
+              "value": "kareemolamide24434@gmail.com",
+              "type": "string"
+            },
+            {
+              "id": "efa5f95b-2b84-49c5-9375-aee6f6e2ae7d",
+              "name": "deal_value",
+              "value": "5000000",
+              "type": "string"
+            },
+            {
+              "id": "13b63721-b70f-4b8a-b36f-6b675329fdb6",
+              "name": "message",
+              "value": "Good day, I am urgently looking for a 3 bedroom flat in Lekki or Victoria Island. My budget is 5 million naira and it is ready. I would like to schedule a viewing as soon as possible and hopefully close the deal this week. Please contact me immediately.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -592,
+        -272
+      ],
+      "id": "1b615bda-5ab3-4915-b2c5-8c5c8fa5edee",
+      "name": "LEAD DATA",
+      "notesInFlow": true,
+      "notes": "lead_data"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "Thank You for Your Interest — IGC Properties",
+        "message": "=Dear {{ $json.name }},  Thank you for reaching out to IGC Properties.  We are thrilled to hear about your interest in acquiring a property with us. We have received your inquiry and can confirm that one of our agents will be in touch with you within the hour to discuss your requirements in detail.  Should you need to reach us immediately, please do not hesitate to call us directly on: 📞 09123433495  We look forward to helping you find your perfect property.  Warm regards, IGC Properties Team www.igcproperties.com",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        -144
+      ],
+      "id": "ef05d498-651c-498a-a2a5-1c1d26636bd7",
+      "name": "REPLY TO INVALID MESSAGE",
+      "webhookId": "be5e3696-95b5-40f9-aa9c-025c85f03ce5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CWGRpeSMlN9DmSMd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\"name\": \"Ada Okafor\",\n\"email\": \"ada@example.com\",\n\"deal_value\": \"5000000\",\n\"message\": \"I am looking for a 3 bedroom flat\",\n\"lead_status\": \"hot\",\n\"classification_reason\": \"Client shows strong urgency and confirmed budget\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        -80
+      ],
+      "id": "0f037c37-2a26-432d-9efa-783e3b89f437",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        64
+      ],
+      "id": "274f29ab-c44c-4b2f-b585-2f9f6be77fe4",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "cFvz2UxzpEwJsBe8",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q",
+          "mode": "list",
+          "cachedResultName": "Real Estate Lead Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.output.name }}",
+            "email": "={{ $json.output.email }}",
+            "deal_value": "={{ $json.output.deal_value }}",
+            "classification_reason": "={{ $json.output.classification_reason }}",
+            "lead_status": "={{ $json.output.lead_status }}",
+            "message": "={{ $json.output.message }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "deal_value",
+              "displayName": "deal_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification_reason",
+              "displayName": "classification_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        -464
+      ],
+      "id": "dba28a1c-12d4-4c6b-a1a8-d2ecfe189649",
+      "name": "GOOGLE SHEET (HOT)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o1UNSHmCTYHedUM9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q",
+          "mode": "list",
+          "cachedResultName": "Real Estate Lead Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.output.name }}",
+            "email": "={{ $json.output.email }}",
+            "deal_value": "={{ $json.output.deal_value }}",
+            "classification_reason": "={{ $json.output.classification_reason }}",
+            "lead_status": "={{ $json.output.lead_status }}",
+            "message": "={{ $json.output.message }}",
+            "output": "={{ $json.output.lead_status }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "deal_value",
+              "displayName": "deal_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification_reason",
+              "displayName": "classification_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        -288
+      ],
+      "id": "f62e3c64-a854-4361-892d-00b41be46ac4",
+      "name": "GOOGLE SHEET (WARM)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o1UNSHmCTYHedUM9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q",
+          "mode": "list",
+          "cachedResultName": "Real Estate Lead Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.output.name }}",
+            "email": "={{ $json.output.email }}",
+            "deal_value": "={{ $json.output.deal_value }}",
+            "classification_reason": "={{ $json.output.classification_reason }}",
+            "lead_status": "={{ $json.output.lead_status }}",
+            "message": "={{ $json.output.message }}",
+            "output": "={{ $json.output.lead_status }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "deal_value",
+              "displayName": "deal_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification_reason",
+              "displayName": "classification_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        -112
+      ],
+      "id": "3a4ad7a3-7b8e-46e7-97c4-8ff39cbf91e7",
+      "name": "GOOGLE SHEET (COLD)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o1UNSHmCTYHedUM9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q",
+          "mode": "list",
+          "cachedResultName": "Real Estate Lead Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EMTwpSMnHaJXuZ00Qkjhm6zGYQ7NXK_EgJYpu1Bt59Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.output.name }}",
+            "email": "={{ $json.output.email }}",
+            "deal_value": "={{ $json.output.deal_value }}",
+            "classification_reason": "={{ $json.output.classification_reason }}",
+            "lead_status": "={{ $json.output.lead_status }}",
+            "message": "={{ $json.output.message }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "deal_value",
+              "displayName": "deal_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classification_reason",
+              "displayName": "classification_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        64
+      ],
+      "id": "58d08319-4a86-4a3f-9da3-6bbd06820b28",
+      "name": "GOOGLE SHEET (IGNORE)",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o1UNSHmCTYHedUM9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "Thank You for Your Interest — IGC Properties",
+        "htmlContent": "=<!-- LETTERHEAD HEADER --> <div style=\"background-color: #1A5276; padding: 20px; text-align: center;\"> <h1 style=\"color: #FFFFFF; font-family: Arial; margin: 0;\">IGC PROPERTIES</h1> <p style=\"color: #D5E8F0; font-family: Arial; margin: 5px 0;\">Your Satisfaction is Our Utmost Priority</p> </div>  <!-- DIVIDER --> <div style=\"background-color: #F39C12; height: 4px;\"></div>  <!-- EMAIL BODY --> <div style=\"padding: 30px; font-family: Arial; color: #333333;\">  <p>Dear {{ $json.name }},</p>  <p>Thank you for reaching out to IGC Properties.</p>  <p>We are thrilled to hear about your interest in acquiring a property with us. We have received your inquiry and can confirm that one of our agents will be in touch with you within the hour to discuss your requirements in detail.</p>  <p>Should you need to reach us immediately, please do not hesitate to call us directly on:<br> 📞 <strong>09123433495</strong></p>  <p>We look forward to helping you find your perfect property.</p>  <p>Warm regards,<br> <strong>IGC Properties Team</strong></p>  </div>  <!-- FOOTER --> <div style=\"background-color: #1A5276; padding: 15px; text-align: center;\"> <p style=\"color: #FFFFFF; font-family: Arial; font-size: 12px; margin: 0;\"> 📞 09123433495 | 🌐 www.igcproperties.com </p> <p style=\"color: #D5E8F0; font-family: Arial; font-size: 11px; margin: 5px 0;\"> © 2026 IGC Properties. All rights reserved. </p> </div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "={{ $json.email }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        288,
+        -464
+      ],
+      "id": "3898cf40-e3cb-4ada-818a-1eae1279486e",
+      "name": "MAIL TO HOT CLIENT",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "=🔥New Hot Lead -  {{ $json.name }}",
+        "htmlContent": "=<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Internal Lead Notification</p>\n</div>\n\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<h2 style=\"color: #1A5276;\">🔥 New Hot Lead Received!</h2>\n\n<p>A new lead has just been qualified.\nHere are the details:</p>\n\n<table style=\"width: 100%; border-collapse: collapse;\">\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Name</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.name }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Email</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.email }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Budget</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.deal_value }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Message</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.message }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Lead Status</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong style=\"color: #1A5276;\">\n{{ $json.lead_status }}</strong></td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Classification Reason</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.classification_reason }}</td>\n</tr>\n</table>\n\n<p style=\"margin-top: 20px;\">Please follow up with\nthis lead as soon as possible!</p>\n\n</div>\n\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "=ayodelehamzat@gmail.com",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -464
+      ],
+      "id": "1824c617-85a3-4327-8645-a5e17eb318e4",
+      "name": "HOT LEAD NOTIFICATION",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "=🔥New Warm Lead -  {{ $json.name }}",
+        "htmlContent": "=<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Internal Lead Notification</p>\n</div>\n\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<h2 style=\"color: #1A5276;\">🔥 New Warm Lead Received!</h2>\n\n<p>A new lead has just been qualified.\nHere are the details:</p>\n\n<table style=\"width: 100%; border-collapse: collapse;\">\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Name</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.name }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Email</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.email }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Budget</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.deal_value }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Message</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.message }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Lead Status</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong style=\"color: #1A5276;\">\n{{ $json.lead_status }}</strong></td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Classification Reason</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.classification_reason }}</td>\n</tr>\n</table>\n\n<p style=\"margin-top: 20px;\">Please follow up with\nthis lead as soon as possible!</p>\n\n</div>\n\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "=ayodelehamzat@gmail.com",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -288
+      ],
+      "id": "cc28b5c4-a2e4-4bc8-9d48-b30e58902755",
+      "name": "WARM LEAD NOTIFICATION",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "=🔥New Cold Lead -  {{ $json.name }}",
+        "htmlContent": "=<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Internal Lead Notification</p>\n</div>\n\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<h2 style=\"color: #1A5276;\">🔥 New Cold Lead Received!</h2>\n\n<p>A new lead has just been qualified.\nHere are the details:</p>\n\n<table style=\"width: 100%; border-collapse: collapse;\">\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Name</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.name }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Email</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.email }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Budget</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.deal_value }}</td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Message</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.message }}</td>\n</tr>\n<tr style=\"background-color: #EBF5FB;\">\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Lead Status</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong style=\"color: #1A5276;\">\n{{ $json.lead_status }}</strong></td>\n</tr>\n<tr>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n<strong>Classification Reason</strong></td>\n<td style=\"padding: 10px; border: 1px solid #CCCCCC;\">\n{{ $json.classification_reason }}</td>\n</tr>\n</table>\n\n<p style=\"margin-top: 20px;\">Please follow up with\nthis lead as soon as possible!</p>\n\n</div>\n\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "=ayodelehamzat@gmail.com",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -112
+      ],
+      "id": "a8c97bd1-9e49-43d9-92d5-80586c044ba2",
+      "name": "COLD LEAD NOTIFICATION",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "Your Property Inquiry — IGC Properties",
+        "htmlContent": "=<!-- LETTERHEAD HEADER -->\n<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Your Trusted Real Estate Partner\nin Lagos</p>\n</div>\n\n<!-- DIVIDER -->\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<!-- EMAIL BODY -->\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<p>Dear {{ $json.name }},</p>\n\n<p>Thank you for reaching out to IGC Properties.</p>\n\n<p>We are glad to hear about your interest in our\nproperties. We would love to help you find the\nperfect property that suits your needs and budget.</p>\n\n<p>You can view our latest property listings by\nvisiting our website:<br>\n🏠 <a href=\"http://www.igcproperties.com\"\nstyle=\"color: #1A5276;\">\nwww.igcproperties.com</a></p>\n\n<p>One of our agents will also be in touch with\nyou shortly to provide more information and guide\nyou through your available options.</p>\n\n<p>Should you have any questions in the meantime,\nfeel free to call us on:<br>\n📞 <strong>09123433495</strong></p>\n\n<p>We look forward to hearing from you.</p>\n\n<p>Warm regards,<br>\n<strong>IGC Properties Team</strong></p>\n\n</div>\n\n<!-- FOOTER -->\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "={{ $json.email }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        288,
+        -288
+      ],
+      "id": "309be9dd-20fc-437c-9902-a9eefd453049",
+      "name": "MAIL TO WARM CLIENT",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "Thank You for Contacting IGC Properties",
+        "htmlContent": "=<!-- LETTERHEAD HEADER -->\n<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Your Trusted Real Estate Partner\nin Lagos</p>\n</div>\n\n<!-- DIVIDER -->\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<!-- EMAIL BODY -->\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<p>Dear {{ $json.name }},</p>\n\n<p>Thank you for reaching out to IGC Properties.</p>\n\n<p>We appreciate your interest in our properties.\nWhile we understand you may not be looking for\nanything specific at the moment, we want you to\nknow that we are always here and ready to assist\nyou whenever you are ready.</p>\n\n<p>Feel free to browse through our available\nproperties at any time by visiting:<br>\n🏠 <a href=\"http://www.igcproperties.com\"\nstyle=\"color: #1A5276;\">\nwww.igcproperties.com</a></p>\n\n<p>Whenever you decide to take the next step,\nIGC Properties will be right here for you.</p>\n\n<p>Should you need to speak with us directly:<br>\n📞 <strong>09123433495</strong></p>\n\n<p>Warm regards,<br>\n<strong>IGC Properties Team</strong></p>\n\n</div>\n\n<!-- FOOTER -->\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "={{ $json.email }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        288,
+        -112
+      ],
+      "id": "a7cdd163-5f25-40c1-8b85-1eb5a4273419",
+      "name": "MAIL TO COLD CLIENT3",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendHTML": true,
+        "subject": "We Could Not Process Your Inquiry — IGC Properties",
+        "htmlContent": "=<!-- LETTERHEAD HEADER -->\n<div style=\"background-color: #1A5276; padding: 20px;\ntext-align: center;\">\n<h1 style=\"color: #FFFFFF; font-family: Arial;\nmargin: 0;\">IGC PROPERTIES</h1>\n<p style=\"color: #D5E8F0; font-family: Arial;\nmargin: 5px 0;\">Your Trusted Real Estate Partner\nin Lagos</p>\n</div>\n\n<!-- DIVIDER -->\n<div style=\"background-color: #F39C12;\nheight: 4px;\"></div>\n\n<!-- EMAIL BODY -->\n<div style=\"padding: 30px; font-family: Arial;\ncolor: #333333;\">\n\n<p>Dear {{ $json.output.name }},</p>\n\n<p>Thank you for reaching out to IGC Properties.</p>\n\n<p>We noticed that your message was unclear or\nempty and unfortunately we were unable to process\nyour inquiry at this time.</p>\n\n<p>We kindly ask that you resubmit your inquiry\nwith more details about what you are looking for\nso that we can assist you better.</p>\n\n<p>You can also reach us directly on:<br>\n📞 <strong>09123433495</strong></p>\n\n<p>Or visit our website at:<br>\n🏠 <a href=\"http://www.igcproperties.com\"\nstyle=\"color: #1A5276;\">\nwww.igcproperties.com</a></p>\n\n<p>We apologize for any inconvenience and look\nforward to hearing from you.</p>\n\n<p>Warm regards,<br>\n<strong>IGC Properties Team</strong></p>\n\n</div>\n\n<!-- FOOTER -->\n<div style=\"background-color: #1A5276; padding: 15px;\ntext-align: center;\">\n<p style=\"color: #FFFFFF; font-family: Arial;\nfont-size: 12px; margin: 0;\">\n📞 09123433495 | 🌐 www.igcproperties.com\n</p>\n<p style=\"color: #D5E8F0; font-family: Arial;\nfont-size: 11px; margin: 5px 0;\">\n© 2026 IGC Properties. All rights reserved.\n</p>\n</div>",
+        "sender": "IGC Properties <ayodelehamzat001@gmail.com>",
+        "receipients": "={{ $json.email }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [
+        288,
+        64
+      ],
+      "id": "3eea295a-d1a6-469d-8f4a-3e68bee02291",
+      "name": "MAIL TO UNSERIOUS CLIENT",
+      "credentials": {
+        "sendInBlueApi": {
+          "id": "KfiPYgK9PJPex464",
+          "name": "Brevo account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        560,
+        64
+      ],
+      "id": "9cb96ec7-df9e-4723-93ef-2ff12fd73a60",
+      "name": "OGA DO NOTHING !!!"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "LEAD DATA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "GOOGLE SHEET (HOT)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GOOGLE SHEET (WARM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GOOGLE SHEET (COLD)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GOOGLE SHEET (IGNORE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LEAD DATA": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "REPLY TO INVALID MESSAGE": {
+      "main": [
+        []
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GOOGLE SHEET (HOT)": {
+      "main": [
+        [
+          {
+            "node": "MAIL TO HOT CLIENT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HOT LEAD NOTIFICATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GOOGLE SHEET (WARM)": {
+      "main": [
+        [
+          {
+            "node": "MAIL TO WARM CLIENT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WARM LEAD NOTIFICATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GOOGLE SHEET (COLD)": {
+      "main": [
+        [
+          {
+            "node": "MAIL TO COLD CLIENT3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "COLD LEAD NOTIFICATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GOOGLE SHEET (IGNORE)": {
+      "main": [
+        [
+          {
+            "node": "MAIL TO UNSERIOUS CLIENT",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "OGA DO NOTHING !!!",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIL TO HOT CLIENT": {
+      "main": [
+        []
+      ]
+    },
+    "MAIL TO WARM CLIENT": {
+      "main": [
+        []
+      ]
+    },
+    "MAIL TO COLD CLIENT3": {
+      "main": [
+        []
+      ]
+    },
+    "MAIL TO UNSERIOUS CLIENT": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "00541536-abd2-40f9-ae85-4a05eb968cc9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f59d3c6412a567dea0ec2ce4a30698f869f9d3cf393d4e6d0252bb8a448d0c92"
+  },
+  "id": "kljonRBk3OgExCuF",
+  "tags": []
+}
